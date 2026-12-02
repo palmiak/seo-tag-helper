@@ -1,0 +1,9 @@
+name = "seo-tag-helper"
+main = "worker.js"
+compatibility_date = "2025-01-01"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+# Run the worker first for the API; everything else is served straight from public/
+run_worker_first = ["/api/*"]
