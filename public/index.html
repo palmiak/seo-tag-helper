@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tag check</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300&family=Geist:wght@400;500&family=Geist+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #08090a; --surface-100: #0e0f10; --surface-200: #141517; --surface-300: #1b1c1f; --surface-400: #26272b;
+    --border-subtle: #1d1e21; --border: #2a2b2f; --border-control: #70717a;
+    --ink: #ededee; --ink-muted: #a3a4aa; --ink-subtle: #85868d;
+    --accent: #ff3d9a; --accent-hover: #ff70b4; --accent-tint: #ff3d9a1f; --on-accent: #0a0a0b;
+    --success: #5fd3a0; --warning: #e8b44f; --danger: #ff7a59;
+    --r-sm: 4px; --r-md: 6px; --r-lg: 8px; --r-xl: 12px;
+    --ease-in: cubic-bezier(0.2, 0, 0, 1);
+    --serif: "Fraunces", Georgia, serif;
+    --sans: "Geist", system-ui, sans-serif;
+    --mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { color-scheme: dark; background: var(--accent); padding: 16px; min-height: 100vh; }
+  body {
+    position: relative; isolation: isolate; margin: 0; min-height: calc(100vh - 32px);
+    background: var(--bg); border-radius: var(--r-xl);
+    color: var(--ink-muted); font: 400 14px/22px var(--sans);
+  }
+  /* page background: film grain + dot grid, and pink dots that light up near the pointer */
+  body::before, body::after { content: ""; position: fixed; inset: 16px; border-radius: var(--r-xl); z-index: -1; pointer-events: none; }
+  body::before {
+    background-image:
+      radial-gradient(circle, rgb(133 134 141 / .2) 1px, transparent 1.6px),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .06 0'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-size: 24px 24px, 200px 200px;
+    -webkit-mask-image: radial-gradient(ellipse 90% 80% at 50% 0%, #000 35%, rgb(0 0 0 / .25) 100%);
+            mask-image: radial-gradient(ellipse 90% 80% at 50% 0%, #000 35%, rgb(0 0 0 / .25) 100%);
+  }
+  body::after {
+    background-image: radial-gradient(circle, var(--accent) 1.1px, transparent 1.8px);
+    background-size: 24px 24px;
+    -webkit-mask-image: radial-gradient(circle 180px at var(--hush-x, -400px) var(--hush-y, -400px), #000, transparent);
+            mask-image: radial-gradient(circle 180px at var(--hush-x, -400px) var(--hush-y, -400px), #000, transparent);
+    opacity: 0; transition: opacity 240ms var(--ease-in);
+  }
+  html.hush-hover body::after { opacity: .5; }
+  [hidden] { display: none !important; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* top bar: invisible at the top, morphs into a floating pill over the first 90px of scroll */
+  .bar {
+    position: sticky; top: 16px; z-index: 10; height: 56px;
+    padding-inline: max(24px, calc((100% - 1056px) / 2));
+    display: flex; align-items: center; justify-content: space-between;
+    background: rgb(14 15 16 / .82); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--border); border-radius: var(--r-lg);
+    margin-inline: max(12px, calc((100% - 1120px) / 2)); transform: translateY(12px);
+    box-shadow: 0 8px 24px rgb(0 0 0 / .5);
+  }
+  @supports (animation-timeline: scroll()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .bar { animation: bar-morph linear both; animation-timeline: scroll(root); animation-range: 0 90px; }
+    }
+  }
+  @keyframes bar-morph {
+    from {
+      margin-inline: 0; transform: translateY(0);
+      padding-inline: max(24px, calc((100% - 1056px) / 2));
+      background-color: rgb(8 9 10 / 0); border-color: transparent; border-radius: var(--r-xl) var(--r-xl) 0 0;
+      backdrop-filter: blur(0); -webkit-backdrop-filter: blur(0); box-shadow: 0 8px 24px rgb(0 0 0 / 0);
+    }
+    to {
+      margin-inline: max(12px, calc((100% - 1120px) / 2)); transform: translateY(12px);
+      padding-inline: 32px;
+      background-color: rgb(14 15 16 / .82); border-color: var(--border); border-radius: var(--r-lg);
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: 0 8px 24px rgb(0 0 0 / .5);
+    }
+  }
+  .logo { display: inline-flex; border-radius: var(--r-md); }
+  .logo svg { transition: transform 240ms var(--ease-in); }
+  .logo:hover svg { transform: rotate(12deg) scale(1.08); }
+
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 64px 32px 96px; }
+  h1 { font: 300 clamp(3rem, 8vw, 4.5rem)/1 var(--serif); letter-spacing: -0.05em; color: var(--ink); margin: 0 0 16px; }
+  .hush-title-dot { color: var(--accent); }
+  .lede { max-width: 46ch; margin: 0 0 32px; }
+
+  /* controls */
+  button {
+    height: 32px; padding: 0 14px; border: 1px solid transparent; border-radius: var(--r-md); cursor: pointer;
+    font: 500 13px/16px var(--sans); background: var(--ink); color: var(--bg);
+    transition: background-color 100ms var(--ease-in), border-color 100ms var(--ease-in), color 100ms var(--ease-in);
+  }
+  button:hover:not(:disabled) { background: #fff; }
+  button:disabled { opacity: .4; cursor: default; }
+  button.clone, .tabs button {
+    background: var(--surface-200); color: var(--ink); border-color: var(--border-control);
+  }
+  button.clone:hover:not(:disabled) { background: var(--surface-300); }
+  button.clone:active:not(:disabled) { background: var(--surface-400); }
+  button.accent, #copyBtn { background: var(--accent); color: var(--on-accent); }
+  button.accent:hover:not(:disabled), #copyBtn:hover:not(:disabled) { background: var(--accent-hover); }
+  button.clone { margin-top: 12px; }
+
+  form.fetch { display: flex; gap: 8px; margin-bottom: 8px; max-width: 640px; }
+  .fetch input { flex: 1; min-width: 0; }
+  input.url, input.value, textarea, select {
+    width: 100%; background: var(--surface-100); color: var(--ink); border: 1px solid var(--border-control);
+    border-radius: var(--r-md); padding: 0 12px; font: 400 14px/22px var(--sans); height: 32px;
+    transition: border-color 100ms var(--ease-in);
+  }
+  textarea { height: auto; min-height: 76px; padding: 8px 12px; resize: vertical; }
+  input::placeholder { color: var(--ink-subtle); }
+  .status { min-height: 22px; margin: 0 0 40px; color: var(--ink-subtle); font-size: 13px; }
+  .status.error { color: var(--danger); }
+
+  .layout { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 48px; align-items: start; }
+  @media (max-width: 920px) {
+    .layout { grid-template-columns: 1fr; gap: 32px; }
+    .fetch { flex-direction: column; } .wrap { padding: 56px 20px 64px; }
+  }
+
+  fieldset { border: 0; padding: 0; margin: 0 0 48px; }
+  legend { font: 300 30px/36px var(--serif); letter-spacing: -0.025em; color: var(--ink); padding: 0; margin-bottom: 4px; }
+  .group-note { color: var(--ink-subtle); margin: 0 0 24px; font-size: 13px; line-height: 20px; }
+
+  .field { margin-bottom: 24px; }
+  .field-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 8px; }
+  label { font: 500 13px/16px var(--sans); color: var(--ink); }
+  .count { font: 400 12px/16px var(--mono); color: var(--ink-subtle); }
+  .field[data-state="bad"] :is(textarea, input.value, select) { border-color: var(--danger); }
+  .field[data-state="warn"] :is(textarea, input.value, select) { border-color: var(--warning); }
+
+  /* length gauge: the lit band is the recommended range, the pin is where you are */
+  .gauge { position: relative; height: 4px; border-radius: 2px; background: var(--surface-400); margin: 12px 0 8px; }
+  .gauge .zone { position: absolute; top: 0; bottom: 0; border-radius: 2px; background: rgb(95 211 160 / .4); }
+  .gauge .pin {
+    position: absolute; top: -4px; width: 3px; height: 12px; margin-left: -1px; border-radius: 2px;
+    background: var(--ink-subtle); transition: left 240ms var(--ease-in), background-color 160ms var(--ease-in);
+  }
+  .field[data-state="ok"] .pin { background: var(--success); }
+  .field[data-state="warn"] .pin { background: var(--warning); }
+  .field[data-state="bad"] .pin { background: var(--danger); }
+
+  .msgs { list-style: none; margin: 0; padding: 0; font-size: 13px; line-height: 20px; }
+  .msgs li { display: flex; gap: 8px; }
+  .msgs li::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; margin-top: 7px; background: var(--ink-subtle); }
+  .msgs .ok { color: var(--success); } .msgs .ok::before { background: var(--success); }
+  .msgs .warn { color: var(--warning); } .msgs .warn::before { background: var(--warning); }
+  .msgs .bad { color: var(--danger); } .msgs .bad::before { background: var(--danger); }
+  .msgs .info { color: var(--ink-subtle); }
+
+  aside { position: sticky; top: 96px; display: grid; gap: 16px; }
+  @media (max-width: 920px) { aside { position: static; } }
+  .summary { display: flex; gap: 24px; font-size: 13px; }
+  .summary span { display: flex; align-items: baseline; gap: 8px; color: var(--ink-muted); }
+  .summary b { font: 300 48px/48px var(--serif); letter-spacing: -0.05em; }
+  .summary .s-bad b { color: var(--danger); } .summary .s-warn b { color: var(--warning); }
+
+  .card { background: var(--surface-200); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 16px; }
+  .card h2 { font: 500 16px/22px var(--sans); color: var(--ink); margin: 0 0 16px; display: flex; justify-content: space-between; align-items: center; }
+  .tabs { display: inline-flex; gap: 4px; }
+  .tabs button { height: 24px; padding: 0 10px; font-size: 12px; background: transparent; border-color: transparent; color: var(--ink-muted); }
+  .tabs button:hover:not(:disabled) { background: var(--surface-300); }
+  .tabs button[aria-pressed="true"] { background: var(--surface-300); color: var(--ink); border-color: var(--border); }
+
+  .serp-url { color: #a8a9b0; font: 400 12px/16px Arial, sans-serif; margin-bottom: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .serp-title { color: #8ab4f8; font: 400 19px/1.3 Arial, sans-serif; margin-bottom: 4px; overflow-wrap: anywhere; }
+  .serp-desc { color: #bdc1c6; font: 400 14px/1.5 Arial, sans-serif; overflow-wrap: anywhere; }
+
+  .social { border: 1px solid var(--border-subtle); border-radius: var(--r-md); overflow: hidden; background: var(--surface-100); }
+  .social .img { aspect-ratio: 1.91 / 1; background: var(--surface-300) center / cover no-repeat; display: grid; place-items: center; color: var(--ink-subtle); font-size: 13px; }
+  .social .meta { padding: 12px; }
+  .social .host { color: var(--ink-subtle); font-size: 12px; line-height: 16px; }
+  .social .t { color: var(--ink); font-weight: 500; margin: 2px 0; overflow-wrap: anywhere; }
+  .social .d { color: var(--ink-muted); font-size: 13px; line-height: 20px; overflow-wrap: anywhere; }
+
+  .export h2 { font: 300 30px/36px var(--serif); letter-spacing: -0.025em; color: var(--ink); margin: 0 0 4px; }
+  .export textarea { font: 400 12.5px/20px var(--mono); color: var(--ink-muted); margin-bottom: 12px; }
+  .export-actions { display: flex; gap: 8px; align-items: center; }
+  .export-actions button.clone { margin-top: 0; }
+
+  @media (prefers-reduced-motion: reduce) { .logo:hover svg { transform: none; } .gauge .pin { transition: none; } }
+</style>
+</head>
+<body>
+<header class="bar">
+  <a class="logo" href="/" aria-label="Tag check home">
+    <svg width="34" height="34" viewBox="0 0 34 34" fill="none" aria-hidden="true">
+      <g transform="rotate(-10 17 17)">
+        <path d="M5 8.2A2.2 2.2 0 0 1 7.2 6h10.3c.6 0 1.1.2 1.5.6l9.6 9.6c.8.8.8 2.2 0 3l-8.2 8.2c-.8.8-2.2.8-3 0L5.6 18.1c-.4-.4-.6-.9-.6-1.5V8.2Z" fill="#ededee"/>
+        <circle cx="10.2" cy="11.2" r="1.7" fill="#08090a"/>
+        <circle cx="14.6" cy="16.4" r="1.35" fill="#08090a"/>
+        <circle cx="20" cy="18.4" r="1.35" fill="#08090a"/>
+        <path d="M13.4 20.4c1.6 1.9 4 2 5.6.3" stroke="#08090a" stroke-width="1.5" stroke-linecap="round"/>
+      </g>
+    </svg>
+  </a>
+  <button type="button" class="js-copy" id="copyBtn" disabled>Copy prompt</button>
+</header>
+<div class="wrap">
+  <h1>Tag check<span class="hush-title-dot">.</span></h1>
+  <p class="lede">Paste a page address. We pull its title, description and sharing tags, then flag anything that breaks the usual limits.</p>
+
+  <form class="fetch" id="fetchForm">
+    <input class="url" id="urlInput" type="text" inputmode="url" placeholder="https://example.com/blog/post" aria-label="Page URL" autocomplete="off" required>
+    <button id="fetchBtn" type="submit">Fetch tags</button>
+  </form>
+  <p class="status" id="status" role="status"></p>
+
+  <div class="layout" id="layout" hidden>
+    <div>
+      <form id="fields" onsubmit="return false"></form>
+      <section class="export" aria-labelledby="exportTitle">
+        <h2 id="exportTitle">Export as prompt</h2>
+        <p class="group-note">Paste this into your coding assistant to apply the values above to the page head.</p>
+        <textarea id="promptOut" readonly rows="14" spellcheck="false" hidden></textarea>
+        <div class="export-actions">
+          <button type="button" class="clone js-copy" disabled>Copy</button>
+          <button type="button" class="clone" id="toggleBtn" aria-expanded="false" aria-controls="promptOut">Show prompt</button>
+        </div>
+      </section>
+    </div>
+
+    <aside>
+      <div class="summary" id="summary" aria-live="polite"></div>
+      <div class="card">
+        <h2>Google result</h2>
+        <div class="serp-url" id="serpUrl"></div>
+        <div class="serp-title" id="serpTitle"></div>
+        <div class="serp-desc" id="serpDesc"></div>
+      </div>
+      <div class="card">
+        <h2>Shared link
+          <span class="tabs" role="group" aria-label="Preview network">
+            <button type="button" data-net="og" aria-pressed="true">Open Graph</button>
+            <button type="button" data-net="tw" aria-pressed="false">X</button>
+          </span>
+        </h2>
+        <div class="social">
+          <div class="img" id="socImg">No image</div>
+          <div class="meta"><div class="host" id="socHost"></div><div class="t" id="socTitle"></div><div class="d" id="socDesc"></div></div>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+// ---- Field definitions -------------------------------------------------
+// min/max: recommended length. hard: max is a platform limit (error) instead of advice (warning).
+// maxPx/font: Google trims by pixel width. mobileCut: mobile results cut near this length.
+// image: size, ratio and file rules. imageBy: pick the image rules from another field's value.
+const IMG_OG = { rec: [1200, 630], min: [200, 200], ratio: 1.91, warnBytes: 300_000, maxBytes: 600_000, formats: ['jpeg', 'png'], https: true };
+const IMG_X = {
+  summary_large_image: { rec: [1200, 600], min: [300, 157], ratio: 2, maxBytes: 5_000_000 },
+  summary:             { rec: [600, 600],  min: [144, 144], ratio: 1, maxBytes: 5_000_000 },
+};
+
+const GROUPS = [
+  { title: 'Search', note: 'What Google shows in results. Google truncates by pixel width and may rewrite both.', fields: [
+    { id: 'title', cloneTo: ['ogTitle', 'twitterTitle'], label: 'Title', tag: '<title>', min: 30, max: 60, maxPx: 580, font: '20px Arial', scale: 90, required: true },
+    { id: 'description', cloneTo: ['ogDescription', 'twitterDescription'], label: 'Meta description', tag: 'description', min: 70, max: 155, mobileCut: 120, maxPx: 920, font: '14px Arial', scale: 240, required: true, multiline: true },
+  ]},
+  { title: 'Open Graph', note: 'Used by Facebook, LinkedIn, Slack and most chat apps.', fields: [
+    { id: 'ogTitle', label: 'og:title', tag: 'og:title', min: 30, max: 60, scale: 90, required: true },
+    { id: 'ogDescription', label: 'og:description', tag: 'og:description', min: 55, max: 150, scale: 300, required: true, multiline: true },
+    { id: 'ogUrl', quiet: true, label: 'og:url', tag: 'og:url', required: true },
+    { id: 'ogImage', quiet: true, label: 'og:image', tag: 'og:image', image: IMG_OG, required: true },
+    { id: 'ogImageAlt', label: 'og:image:alt', tag: 'og:image:alt', max: 420, hard: true, recommended: true },
+  ]},
+  { title: 'X (Twitter)', note: 'Falls back to Open Graph for everything except twitter:card. Headlines are not shown in the feed, so the image does the work.', fields: [
+    { id: 'twitterCard', quiet: true, label: 'twitter:card', tag: 'twitter:card', card: true, required: true, expect: 'summary_large_image' },
+    { id: 'twitterTitle', label: 'twitter:title', tag: 'twitter:title', min: 30, max: 70, hard: true, scale: 100, fallback: 'ogTitle' },
+    { id: 'twitterDescription', label: 'twitter:description', tag: 'twitter:description', min: 55, max: 200, hard: true, scale: 280, fallback: 'ogDescription', multiline: true },
+    { id: 'twitterImage', quiet: true, label: 'twitter:image', tag: 'twitter:image', image: IMG_X, imageBy: 'twitterCard', fallback: 'ogImage' },
+    { id: 'twitterImageAlt', label: 'twitter:image:alt', tag: 'twitter:image:alt', max: 420, hard: true, fallback: 'ogImageAlt' },
+  ]},
+];
+const CARDS = ['summary', 'summary_large_image', 'app', 'player'];
+const ALL = GROUPS.flatMap(g => g.fields);
+const labelOf = id => ALL.find(f => f.id === id).label;
+const values = Object.fromEntries(ALL.map(f => [f.id, '']));
+const imageInfo = {}; // url -> {w,h} | 'error' (dimensions, measured in the browser)
+const imageMeta = {}; // url -> {format,bytes} | 'error' (file facts, read by the server)
+const _ctx = document.createElement('canvas').getContext('2d');
+const measure = (t, font) => { _ctx.font = font; return Math.round(_ctx.measureText(t).width); };
+let pageUrl = '';
+let original = {}; // values as fetched, to detect edits
+let touched = false; // no warnings until a page is fetched or a field is edited
+
+// ---- Build form --------------------------------------------------------
+const form = document.getElementById('fields');
+for (const g of GROUPS) {
+  const fs = document.createElement('fieldset');
+  fs.innerHTML = `<legend>${g.title}</legend><p class="group-note">${g.note}</p>`;
+  for (const f of g.fields) {
+    const el = document.createElement('div');
+    el.className = 'field'; el.id = 'f-' + f.id;
+    const control = f.hideInput ? `<input id="i-${f.id}" type="hidden">` : f.card
+      ? `<select id="i-${f.id}"><option value="">Not set</option>${CARDS.map(c => `<option>${c}</option>`).join('')}</select>`
+      : f.multiline
+        ? `<textarea id="i-${f.id}" rows="3" spellcheck="false"></textarea>`
+        : `<input class="value" id="i-${f.id}" type="text" spellcheck="false">`;
+    el.innerHTML = `
+      <div class="field-head"><label for="i-${f.id}">${f.label}</label>
+        <span class="count" id="c-${f.id}"></span></div>
+      ${control}
+      ${f.min ? `<div class="gauge" aria-hidden="true"><div class="zone" style="left:${f.min / f.scale * 100}%;width:${(f.max - f.min) / f.scale * 100}%"></div><div class="pin" id="p-${f.id}" style="left:0"></div></div>` : ''}
+      <ul class="msgs" id="m-${f.id}"></ul>
+      ${f.cloneTo ? `<button type="button" class="clone" id="clone-${f.id}">Copy to ${f.cloneTo.map(t => labelOf(t)).join(' and ')}</button>` : ''}`;
+    fs.appendChild(el);
+  }
+  form.appendChild(fs);
+}
+for (const f of ALL) {
+  document.getElementById('i-' + f.id).addEventListener('input', e => { values[f.id] = e.target.value; touched = true; render(); });
+}
+
+for (const f of ALL.filter(x => x.cloneTo)) {
+  document.getElementById('clone-' + f.id).addEventListener('click', () => {
+    for (const t of f.cloneTo) { values[t] = values[f.id].trim(); document.getElementById('i-' + t).value = values[t]; }
+    touched = true; render();
+  });
+}
+
+// ---- Validation --------------------------------------------------------
+const kb = n => Math.round(n / 1000) + ' KB';
+const sameUrl = (a, b) => a.replace(/\/$/, '') === b.replace(/\/$/, '');
+function imageRules(f) {
+  if (!f.imageBy) return f.image;
+  return f.image[values[f.imageBy].trim() || 'summary_large_image'] || null;
+}
+
+function check(f) {
+  const v = values[f.id].trim();
+  const msgs = []; // [level, text]
+  const effective = v || (f.fallback ? values[f.fallback].trim() : '');
+  const len = v.length;
+
+  if (!v) {
+    if (f.required) msgs.push(['bad', `Missing. Add a ${f.tag} tag.`]);
+    else if (f.recommended) msgs.push(['warn', `Missing. ${f.tag} describes the image for people using screen readers.`]);
+    else if (f.fallback && effective) msgs.push(['info', 'Not set. X will use the Open Graph value instead.']);
+    else if (f.fallback && !f.id.endsWith('Alt')) msgs.push(['warn', 'Not set, and there is no Open Graph value to fall back on.']);
+    return msgs;
+  }
+  if (f.card) {
+    if (!CARDS.includes(v)) msgs.push(['bad', `"${v}" is not a valid card type. Use ${CARDS.join(', ')}.`]);
+    else if (f.expect && v !== f.expect) msgs.push(['warn', `Set to ${v}. Use ${f.expect} for the large image preview.`]);
+    else msgs.push(['ok', 'Valid card type.']);
+    return msgs;
+  }
+  if (f.id === 'ogUrl') {
+    let ok = false;
+    try { ok = /^https?:$/.test(new URL(v).protocol); } catch {}
+    if (!ok) msgs.push(['bad', 'Use a full URL starting with https://.']);
+    else if (pageUrl && !sameUrl(v, pageUrl)) msgs.push(['info', 'Differs from the page you fetched. Fine if it points to the canonical version.']);
+    else msgs.push(['ok', 'Matches the page URL.']);
+    return msgs;
+  }
+  if (f.image) {
+    let abs = false, https = false;
+    try { const u = new URL(v); abs = /^https?:$/.test(u.protocol); https = u.protocol === 'https:'; } catch {}
+    if (!abs) { msgs.push(['bad', 'Use a full URL starting with https://. Relative paths are ignored by most scrapers.']); return msgs; }
+    if (!https) msgs.push(['warn', 'Uses http://. Some platforms refuse to load insecure images.']);
+    const rules = imageRules(f);
+    const info = imageInfo[v];
+    if (!info) msgs.push(['info', 'Checking image size…']);
+    else if (info === 'error') msgs.push(['warn', 'The image did not load. It may be blocked, missing or not an image.']);
+    else if (rules) {
+      const { w, h } = info, ratio = w / h;
+      const [rw, rh] = rules.rec, [mw, mh] = rules.min;
+      if (w < mw || h < mh) msgs.push(['bad', `${w}×${h}px is below the minimum of ${mw}×${mh}px. Platforms ignore it.`]);
+      else if (w < rw || h < rh) msgs.push(['warn', `${w}×${h}px. Aim for at least ${rw}×${rh}px for a sharp preview.`]);
+      else msgs.push(['ok', `${w}×${h}px.`]);
+      if (w >= mw && h >= mh && Math.abs(ratio - rules.ratio) / rules.ratio > 0.12)
+        msgs.push(['warn', `Ratio is ${ratio.toFixed(2)}:1. This preview crops to about ${rules.ratio}:1.`]);
+    } else msgs.push(['ok', `${info.w}×${info.h}px.`]);
+    const meta = imageMeta[v];
+    if (rules && meta && meta !== 'error') {
+      if (meta.bytes && rules.maxBytes && meta.bytes > rules.maxBytes) msgs.push(['bad', `File is ${kb(meta.bytes)}. Keep it under ${kb(rules.maxBytes)} or platforms may skip it.`]);
+      else if (meta.bytes && rules.warnBytes && meta.bytes > rules.warnBytes) msgs.push(['warn', `File is ${kb(meta.bytes)}. Under ${kb(rules.warnBytes)} loads faster in link previews.`]);
+      if (rules.formats && meta.format && !rules.formats.includes(meta.format)) msgs.push(['warn', `${meta.format} may not show everywhere. Use ${rules.formats.join(' or ')}.`]);
+    }
+    return msgs;
+  }
+  const px = f.maxPx ? measure(v, f.font) : 0;
+  if (f.min && len < f.min) msgs.push(['warn', `Short at ${len} characters. Aim for ${f.min} to ${f.max}.`]);
+  else if (len > f.max) msgs.push([f.hard ? 'bad' : 'warn', f.hard
+    ? `Too long at ${len} characters. ${f.tag} allows ${f.max} at most.`
+    : `Long at ${len} characters. Anything past ${f.max} may be cut off.`]);
+  else if (f.maxPx && px > f.maxPx) msgs.push(['warn', `${px}px wide. Google trims near ${f.maxPx}px, so the end may be cut off.`]);
+  else {
+    if (f.mobileCut && len > f.mobileCut) msgs.push(['info', `Mobile results cut near ${f.mobileCut} characters. Put the key point first.`]);
+    msgs.push(['ok', 'Good length.']);
+  }
+  if (v !== values[f.id]) msgs.push(['warn', 'Has leading or trailing spaces.']);
+  if (f.cloneTo && v !== (original[f.id] || '').trim()) {
+    const differ = f.cloneTo.filter(t => values[t].trim() && values[t].trim() !== v);
+    if (values[f.cloneTo[0]].trim() !== v && !differ.includes(f.cloneTo[0])) differ.unshift(f.cloneTo[0]);
+    if (differ.length) msgs.push(['warn', `Changed, but ${differ.map(labelOf).join(' and ')} still ${differ.length > 1 ? 'differ' : 'differs'}. Copy it over if they should match.`]);
+  }
+  if (f.id === 'description' && v && v === values.title.trim()) msgs.push(['warn', 'Same as the title. Use the description to add something new.']);
+  if (f.id === 'ogDescription' && v && v === values.ogTitle.trim()) msgs.push(['warn', 'Same as og:title.']);
+  return msgs;
+}
+
+const rank = { ok: 0, info: 0, warn: 1, bad: 2 };
+
+function render() {
+  let bad = 0, warn = 0, ok = 0;
+  for (const f of ALL) {
+    const msgs = touched ? check(f) : [];
+    const worst = msgs.reduce((m, [l]) => Math.max(m, rank[l]), 0);
+    const state = touched ? ['ok', 'warn', 'bad'][worst] : 'idle';
+    const el = document.getElementById('f-' + f.id);
+    el.dataset.state = state;
+    // quiet fields only appear when they have a problem (or while being edited)
+    el.hidden = !!f.quiet && state !== 'warn' && state !== 'bad' && !el.contains(document.activeElement);
+    document.getElementById('m-' + f.id).innerHTML = msgs.filter(([l]) => l !== 'ok').map(([l, t]) => `<li class="${l}">${esc(t)}</li>`).join('');
+    if (f.cloneTo) document.getElementById('clone-' + f.id).disabled = !values[f.id].trim() || f.cloneTo.every(t => values[t].trim() === values[f.id].trim());
+    const len = values[f.id].trim().length;
+    const c = document.getElementById('c-' + f.id);
+    if (f.max) {
+      const px = f.maxPx && len ? ` · ${measure(values[f.id].trim(), f.font)}px` : '';
+      c.textContent = len ? `${len} / ${f.max}${px}` : '';
+    }
+    if (f.min) document.getElementById('p-' + f.id).style.left = Math.min(len / f.scale, 1) * 100 + '%';
+    msgs.forEach(([l]) => { if (l === 'bad') bad++; else if (l === 'warn') warn++; });
+    if (!msgs.some(([l]) => l === 'bad' || l === 'warn') && msgs.some(([l]) => l === 'ok')) ok++;
+  }
+  document.getElementById('summary').innerHTML = !touched ? '<span>Fetch a page to see its tag report.</span>' :
+    `<span class="s-bad"><b>${bad}</b>${bad === 1 ? 'error' : 'errors'}</span>
+     <span class="s-warn"><b>${warn}</b>${warn === 1 ? 'warning' : 'warnings'}</span>`;
+  renderPreviews();
+  renderPrompt();
+  document.querySelectorAll('.js-copy').forEach(b => (b.disabled = !hasChanges()));
+  loadImages();
+}
+
+// ---- Prompt export -----------------------------------------------------
+const PROMPT_LABELS = [
+  ['title', '<title>'], ['description', 'meta description'],
+  ['ogTitle', 'og:title'], ['ogDescription', 'og:description'], ['ogUrl', 'og:url'], ['ogImage', 'og:image'], ['ogImageAlt', 'og:image:alt'],
+  ['twitterCard', 'twitter:card'], ['twitterTitle', 'twitter:title'],
+  ['twitterDescription', 'twitter:description'], ['twitterImage', 'twitter:image'], ['twitterImageAlt', 'twitter:image:alt'],
+];
+const changedFields = () => PROMPT_LABELS.filter(([id]) => values[id].trim() !== (original[id] || '').trim());
+const hasChanges = () => changedFields().length > 0;
+function renderPrompt() {
+  const changed = changedFields();
+  const out = document.getElementById('promptOut');
+  if (!changed.length) { out.value = 'No changes yet. Edit a field and the prompt will list only what you changed.'; return; }
+  const lines = changed.map(([id, l]) => {
+    const v = values[id].trim();
+    return v ? `${l}: ${v}` : `${l}: (remove this tag)`;
+  });
+  const where = pageUrl ? ` of ${pageUrl}` : '';
+  out.value = `Correct the SEO data in the <head>${where} to match these values:\n\n${lines.join('\n')}\n\nLeave every other tag as it is.`;
+}
+document.querySelectorAll('.js-copy').forEach(btn => btn.addEventListener('click', async () => {
+  await navigator.clipboard.writeText(document.getElementById('promptOut').value);
+  const label = btn.dataset.label || (btn.dataset.label = btn.textContent);
+  btn.textContent = 'Copied';
+  setTimeout(() => (btn.textContent = label), 1800);
+}));
+document.getElementById('toggleBtn').addEventListener('click', e => {
+  const out = document.getElementById('promptOut'), btn = e.currentTarget;
+  out.hidden = !out.hidden;
+  btn.setAttribute('aria-expanded', !out.hidden);
+  btn.textContent = out.hidden ? 'Show prompt' : 'Hide prompt';
+});
+
+// ---- Previews ----------------------------------------------------------
+let net = 'og';
+document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => {
+  net = b.dataset.net;
+  document.querySelectorAll('.tabs button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  renderPreviews();
+}));
+function host() { try { return new URL(pageUrl).hostname; } catch { return 'example.com'; } }
+function clip(s, n) { return s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s; }
+function renderPreviews() {
+  const v = id => values[id].trim();
+  let crumb = host();
+  try { const u = new URL(pageUrl); crumb = u.hostname + u.pathname.split('/').filter(Boolean).map(s => ' › ' + s).join(''); } catch {}
+  document.getElementById('serpUrl').textContent = crumb;
+  document.getElementById('serpTitle').textContent = clip(v('title') || 'Untitled page', 60);
+  document.getElementById('serpDesc').textContent = clip(v('description') || 'No description. Google will pick a snippet from the page.', 155);
+  const t = net === 'og' ? v('ogTitle') : (v('twitterTitle') || v('ogTitle'));
+  const d = net === 'og' ? v('ogDescription') : (v('twitterDescription') || v('ogDescription'));
+  const i = net === 'og' ? v('ogImage') : (v('twitterImage') || v('ogImage'));
+  const img = document.getElementById('socImg');
+  img.style.backgroundImage = i && imageInfo[i] && imageInfo[i] !== 'error' ? `url("${i.replace(/"/g, '%22')}")` : 'none';
+  img.textContent = i && imageInfo[i] && imageInfo[i] !== 'error' ? '' : (i ? 'Image not available' : 'No image');
+  document.getElementById('socHost').textContent = host();
+  document.getElementById('socTitle').textContent = t || 'No title';
+  document.getElementById('socDesc').textContent = d;
+}
+
+// Dimensions come from the browser (cross-origin <img> still reports size); file size and format from the server.
+function loadImages() {
+  for (const f of ALL.filter(x => x.image)) {
+    const u = values[f.id].trim();
+    if (!/^https?:\/\//i.test(u) || u in imageInfo) continue;
+    imageInfo[u] = null; imageMeta[u] = null;
+    const im = new Image();
+    im.onload = () => { imageInfo[u] = { w: im.naturalWidth, h: im.naturalHeight }; render(); };
+    im.onerror = () => { imageInfo[u] = 'error'; render(); };
+    im.src = u;
+    fetch('/api/image?url=' + encodeURIComponent(u))
+      .then(r => r.json())
+      .then(m => { imageMeta[u] = m.error ? 'error' : m; render(); })
+      .catch(() => { imageMeta[u] = 'error'; render(); });
+  }
+}
+function esc(s) { return s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+
+// ---- Fetching ----------------------------------------------------------
+const statusEl = document.getElementById('status');
+document.getElementById('fetchForm').addEventListener('submit', e => { e.preventDefault(); run(); });
+async function run() {
+  let url = document.getElementById('urlInput').value.trim();
+  if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+  document.getElementById('urlInput').value = url;
+  history.replaceState(null, '', '?url=' + encodeURIComponent(url));
+  const btn = document.getElementById('fetchBtn');
+  btn.disabled = true; btn.textContent = 'Fetching…';
+  statusEl.className = 'status'; statusEl.textContent = '';
+  try {
+    const r = await fetch('/api/fetch?url=' + encodeURIComponent(url));
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.error || 'Request failed.');
+    pageUrl = data.url;
+    touched = true;
+    document.getElementById('layout').hidden = false;
+    for (const f of ALL) {
+      values[f.id] = data[f.id] || '';
+      original[f.id] = values[f.id];
+      document.getElementById('i-' + f.id).value = values[f.id];
+    }
+    statusEl.textContent = 'Fetched ' + data.url + '. Edit any field to see warnings update.';
+  } catch (err) {
+    statusEl.className = 'status error';
+    statusEl.textContent = err.message;
+  } finally {
+    btn.disabled = false; btn.textContent = 'Fetch tags';
+    render();
+  }
+}
+// Hush background: pink dots trail the pointer, nothing moves on its own
+(() => {
+  if (matchMedia('(pointer: coarse)').matches) return;
+  const root = document.documentElement;
+  let tx = 0, ty = 0, x = 0, y = 0, raf = 0, active = false;
+  const tick = () => {
+    x += (tx - x) * 0.18; y += (ty - y) * 0.18;
+    root.style.setProperty('--hush-x', x - 16 + 'px');
+    root.style.setProperty('--hush-y', y - 16 + 'px');
+    raf = active || Math.hypot(tx - x, ty - y) > 0.5 ? requestAnimationFrame(tick) : 0;
+  };
+  addEventListener('pointermove', e => {
+    if (e.pointerType === 'touch') return;
+    if (!active) { x = tx = e.clientX; y = ty = e.clientY; }
+    tx = e.clientX; ty = e.clientY; active = true;
+    root.classList.add('hush-hover');
+    if (!raf) raf = requestAnimationFrame(tick);
+  });
+  document.addEventListener('pointerleave', () => { active = false; root.classList.remove('hush-hover'); });
+})();
+render();
+// Deep link: /?url=https://example.com fetches on load
+const initial = new URLSearchParams(location.search).get('url');
+if (initial) { document.getElementById('urlInput').value = initial; run(); }
+</script>
+</body>
+</html>
