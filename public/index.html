@@ -48,35 +48,31 @@
   [hidden] { display: none !important; }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-  /* top bar: invisible at the top, morphs into a floating pill over the first 90px of scroll */
+  /* top bar: flat and invisible at the top, becomes a floating pill over the first 90px of scroll */
   .bar {
     position: sticky; top: 16px; z-index: 10; height: 56px;
-    padding-inline: max(24px, calc((100% - 1056px) / 2));
+    background-color: rgb(8 9 10 / 0); border: 1px solid transparent; border-radius: var(--r-xl) var(--r-xl) 0 0;
+    box-shadow: 0 8px 24px rgb(0 0 0 / 0);
+  }
+  .bar-inner {
+    height: 100%; width: 100%; max-width: 1056px; margin: 0 auto; padding-inline: 24px;
     display: flex; align-items: center; justify-content: space-between;
-    background: rgb(14 15 16 / .82); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
-    border: 1px solid var(--border); border-radius: var(--r-lg);
-    margin-inline: max(12px, calc((100% - 1120px) / 2)); transform: translateY(12px);
-    box-shadow: 0 8px 24px rgb(0 0 0 / .5);
+  }
+  @keyframes bar-morph {
+    to {
+      margin-inline: max(12px, calc((100% - 1120px) / 2)); transform: translateY(12px);
+      background-color: rgb(14 15 16 / .82); border-color: var(--border); border-radius: var(--r-lg);
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: 0 8px 24px rgb(0 0 0 / .5);
+    }
   }
   @supports (animation-timeline: scroll()) {
     @media (prefers-reduced-motion: no-preference) {
       .bar { animation: bar-morph linear both; animation-timeline: scroll(root); animation-range: 0 90px; }
     }
   }
-  @keyframes bar-morph {
-    from {
-      margin-inline: 0; transform: translateY(0);
-      padding-inline: max(24px, calc((100% - 1056px) / 2));
-      background-color: rgb(8 9 10 / 0); border-color: transparent; border-radius: var(--r-xl) var(--r-xl) 0 0;
-      backdrop-filter: blur(0); -webkit-backdrop-filter: blur(0); box-shadow: 0 8px 24px rgb(0 0 0 / 0);
-    }
-    to {
-      margin-inline: max(12px, calc((100% - 1120px) / 2)); transform: translateY(12px);
-      padding-inline: 32px;
-      background-color: rgb(14 15 16 / .82); border-color: var(--border); border-radius: var(--r-lg);
-      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: 0 8px 24px rgb(0 0 0 / .5);
-    }
-  }
+  /* no scroll-driven animation (old browsers, reduced motion): show the pill all the time */
+  @supports not (animation-timeline: scroll()) { .bar { animation: bar-morph 0s both; } }
+  @media (prefers-reduced-motion: reduce) { .bar { animation: bar-morph 0s both; } }
   .logo { display: inline-flex; border-radius: var(--r-md); }
   .logo svg { transition: transform 240ms var(--ease-in); }
   .logo:hover svg { transform: rotate(12deg) scale(1.08); }
@@ -185,7 +181,7 @@
 </style>
 </head>
 <body>
-<header class="bar">
+<header class="bar"><div class="bar-inner">
   <a class="logo" href="/" aria-label="Tag check home">
     <svg width="34" height="34" viewBox="0 0 34 34" fill="none" aria-hidden="true">
       <g transform="rotate(-10 17 17)">
@@ -198,7 +194,7 @@
     </svg>
   </a>
   <button type="button" class="js-copy" id="copyBtn" disabled>Copy prompt</button>
-</header>
+</div></header>
 <div class="wrap">
   <h1>Tag check<span class="hush-title-dot">.</span></h1>
   <p class="lede">Paste a page address. We pull its title, description and sharing tags, then flag anything that breaks the usual limits.</p>
